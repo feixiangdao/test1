@@ -62,11 +62,13 @@ function manifest(configured=false) {
   };
 }
 
-function parseExtra(raw='') {
+function parseExtra(path) {
+  // Express already decoded req.params.extra. Split the encoded path segment first
+  // so an escaped ampersand stays part of the value.
+  const raw=path.replace(/\.json\/?$/i,'');
+  const extra=raw.slice(raw.lastIndexOf('/')+1);
   const out={};
-  const s=String(raw||'').replace(/\.json$/,'');
-  if (!s) return out;
-  for (const piece of s.split('&')) {
+  for (const piece of extra.split('&')) {
     const i=piece.indexOf('=');
     if (i<0) continue;
     const k=decodeURIComponent(piece.slice(0,i));
@@ -188,7 +190,7 @@ async function catalogHandler(req,res,extra={}) {
 }
 
 app.get('/:cfg/catalog/:type/:id.json',(req,res)=>catalogHandler(req,res,{}));
-app.get('/:cfg/catalog/:type/:id/:extra.json',(req,res)=>catalogHandler(req,res,parseExtra(req.params.extra)));
+app.get('/:cfg/catalog/:type/:id/:extra.json',(req,res)=>catalogHandler(req,res,parseExtra(req.path)));
 
 app.get('/:cfg/meta/:type/:id.json', async (req,res) => {
   const {client}=clientFromReq(req);
